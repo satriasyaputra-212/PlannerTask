@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agenda</title>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agenda</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#6c5ce7">
 <style>
 :root{--bg:#f5f4fb;--card:#fff;--ink:#1d1b2e;--mut:#77748c;--line:#e8e6f2;--a:#6c5ce7;--a2:#a78bfa}
 body.dark{--bg:#121119;--card:#1d1b28;--ink:#eeecf8;--mut:#9c99b3;--line:#302d40}
@@ -124,11 +124,18 @@ function item(t,n,items){
     const i=items?items.findIndex(x=>x.id===t.id):-1;
     if(i>0){btn('⤒ Jadikan nomor 1',()=>move(items,t.id,0));btn('↑ Naik',()=>move(items,t.id,i-1))}
     if(items&&i<items.length-1)btn('↓ Turun',()=>move(items,t.id,i+1));
+    if(!window.Android&&t.d){const l=el('a','btn','🔔 Ke Google Calendar');l.href=calLink(t);l.target='_blank';l.rel='noopener';a.append(l)}
     btn('Sisipkan setelah ini',()=>form(null,t));btn('Edit',()=>form(t));
     btn('Hapus',()=>{if(confirm('Hapus tugas ini?')){delete db[t.id];commit()}});
     li.append(a);
   }
   return li;
+}
+function calLink(t){
+  const p=s=>s.replace(/-/g,'');let dates;
+  if(t.h){const x=new Date(t.d+'T'+t.h),f=d=>p(iso(d))+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';dates=f(x)+'/'+f(new Date(+x+18e5))}
+  else dates=p(t.d)+'/'+p(addDays(t.d,1));
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(t.t)+'&dates='+dates+'&ctz='+encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
 }
 function section(box,title,items,fixed,empty){
   if(title)box.append(el('h2','',title));
@@ -273,6 +280,8 @@ $('restore').onchange=async e=>{
     Object.assign(db,d);commit();alert('Data dipulihkan')}catch{alert('File cadangan tidak cocok.')}
   e.target.value='';
 };
+if(!window.Android){['sound','test','perm'].forEach(i=>$(i).hidden=true);$('sound').parentNode.querySelector('p').textContent='Untuk diingatkan: ketuk tugas yang bertanggal, lalu “Ke Google Calendar”.';
+  $('backup').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='cadangan-agenda-'+today()+'.json';a.click()}}
 function back(){if($('dlg').open){$('dlg').close();return true}if(logged()&&view!=='home'){view='home';render();return true}return false}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 fillProfile();render();alarms();
