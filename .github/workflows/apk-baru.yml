@@ -6,6 +6,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -13,24 +14,35 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: |
+      - name: Build
+        run: |
+          set -eux
+          mkdir -p /tmp/app/www && cd /tmp/app
           npm init -y
           npm install @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7 @capacitor/local-notifications@^7 @capacitor/status-bar@^7
-          mkdir www
           echo "Butuh internet" > www/index.html
           URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
-          echo "{\"appId\":\"id.satria.agenda\",\"appName\":\"Agenda\",\"webDir\":\"www\",\"server\":{\"url\":\"$URL\"}}" > capacitor.config.json
+          echo "{\"appId\":\"id.satria.agendaku\",\"appName\":\"Agendaku\",\"webDir\":\"www\",\"server\":{\"url\":\"$URL\"}}" > capacitor.config.json
           npx cap add android
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: agenda-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Terbitkan link download
-        env:
-          GH_TOKEN: ${{ github.token }}
+          RES=android/app/src/main/res
+          rm -rf $RES/mipmap-anydpi-v26
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            for n in ic_launcher ic_launcher_round; do
+              convert "$GITHUB_WORKSPACE/apk-aset/icon.png" -resize ${d#*:}x${d#*:} $RES/mipmap-${d%:*}/$n.png
+            done
+          done
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n</manifest>#' $M
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"2.2\"/" android/app/build.gradle
+          cd android && chmod +x gradlew && ./gradlew assembleRelease
+      - name: Simpan hasil (belum ditandatangani)
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk Agenda.apk
-          gh release create "apk-${{ github.run_number }}" Agenda.apk --repo "${{ github.repository }}" --title "Agenda APK ${{ github.run_number }}" --notes "APK percobaan" --latest
+          cp /tmp/app/android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/unsigned.apk
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git checkout --orphan hasil
+          git rm -rfq --cached .
+          cp /tmp/unsigned.apk unsigned.apk
+          git add -f unsigned.apk
+          git commit -qm "APK belum ditandatangani"
+          git push -f origin hasil:apk-hasil
