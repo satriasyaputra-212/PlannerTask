@@ -1,5 +1,7 @@
 name: APK
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -26,3 +28,9 @@ jobs:
         with:
           name: agenda-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Terbitkan link download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Agenda.apk
+          gh release create "apk-${{ github.run_number }}" Agenda.apk --repo "${{ github.repository }}" --title "Agenda APK ${{ github.run_number }}" --notes "APK percobaan" --latest
