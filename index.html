@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Agenda</title><meta name="theme-color" content="#0f8f6c"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Agendaku</title><meta name="theme-color" content="#0f8f6c"><style>
 :root{--bg:#f4f3fa;--card:#fff;--ink:#1d1a2e;--line:#e6e4ee;--acc:#0f8f6c;--on:#fff;--red:#d03a2b;color-scheme:light}
 :root.dark{--bg:#14131a;--card:#201f29;--ink:#eeecf5;--line:#35333f;--red:#ff8a7d;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Roboto,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 170px}
@@ -111,7 +111,7 @@ function setting(a){
 }
 function beranda(a){
  const h=new Date().getHours(),first=D.name.split(' ')[0],l=D.tasks.filter(x=>x.g==='t'&&shows(x,today())),n=l.filter(x=>isDone(x,today())).length;
- a.append($('div',{className:'hero'},$('div',{className:'row'},$('div',{style:'flex:1'},$('h1',{textContent:'Agenda '+first}),$('div',{textContent:`Selamat ${h<11?'pagi':h<15?'siang':h<18?'sore':'malam'}, ${first} 👋`})),face()),$('span',{id:'clock'}),$('div',{textContent:long(today())}),$('h2',{textContent:l.length?`${n}/${l.length} tugas selesai`:'Belum ada tugas hari ini'}),$('progress',{value:n,max:l.length||1})));
+ a.append($('div',{className:'hero'},$('div',{className:'row'},$('div',{style:'flex:1'},$('h1',{textContent:'Agendaku '+first}),$('div',{textContent:`Selamat ${h<11?'pagi':h<15?'siang':h<18?'sore':'malam'}, ${first} 👋`})),face()),$('span',{id:'clock'}),$('div',{textContent:long(today())}),$('h2',{textContent:l.length?`${n}/${l.length} tugas selesai`:'Belum ada tugas hari ini'}),$('progress',{value:n,max:l.length||1})));
  hari(a);
 }
 function tugas(a){
@@ -126,7 +126,7 @@ const PAGE={Beranda:['🏠',beranda],Tugas:['📋',tugas],Pengaturan:['⚙️',s
 function draw(){
  const a=document.getElementById('app'),nav=document.getElementById('nav'),y=scrollY;a.replaceChildren();theme();
  nav.hidden=!D.name;
- if(!D.name){a.append($('h1',{textContent:'Agenda'}),$('p',{textContent:'Daftar sekali saja. Siapa namamu?'}),adder('Nama',t=>{D.name=t;setTimeout(remind)}));return}
+ if(!D.name){a.append($('h1',{textContent:'Agendaku'}),$('p',{textContent:'Daftar sekali saja. Siapa namamu?'}),adder('Nama',t=>{D.name=t;setTimeout(remind)}));return}
  PAGE[tab][1](a);
  if(tab==='Beranda'||tab==='Tugas')a.append(btn('+ Tugas',addSheet,'fab on'));
  tick();scrollTo(0,y);
@@ -327,9 +327,15 @@ taskRow=function(x,d){
  check.style.flex='none';
  const text=$('div',{style:'flex:1;overflow-wrap:anywhere'},$('div',{textContent:`${n}. ${x.g==='t'?mark(x):''}${x.t}${x.r!=='once'?' ↻':''}`,style:done?'text-decoration:line-through;opacity:.6':''}),$('small',{textContent:[x.cat,x.time&&'⏰ '+x.time,x.r==='once'&&x.date<d&&!done&&'dari sebelumnya',!done&&'ketuk untuk edit'].filter(Boolean).join(' · ')}));
  if(!done)text.onclick=()=>taskSheet(x);
- const extra=done&&x.g==='t'?[$('small',{textContent:'🔒'})]:[btn('＋',()=>taskSheet(null,x)),del(drop(D.tasks,x))];
- extra[0].title='Sisipkan setelah ini';
- return $('div',{className:'card row'},check,text,...extra);
+  const top=$('div',{className:'row'},check,text);
+ if(done&&x.g==='t'){top.append($('small',{textContent:'🔒'}));return $('div',{className:'card'},top)}
+ const l=dayList(x.g,d),i=l.indexOf(x);
+ const move=to=>()=>{const y=l[to];D.tasks.splice(D.tasks.indexOf(x),1);D.tasks.splice(D.tasks.indexOf(y)+(to>i?1:0),0,x);save()};
+ const acts=$('div',{className:'row',style:'flex-wrap:wrap;justify-content:flex-end;margin-top:8px;font-size:.8rem;gap:6px'});
+ if(i>0)acts.append(btn('⤒ Nomor 1',move(0)),btn('▲ Naik',move(i-1)));
+ if(i<l.length-1)acts.append(btn('▼ Turun',move(i+1)));
+ acts.append(btn('＋ Sisipkan',()=>taskSheet(null,x)),del(drop(D.tasks,x)));
+ return $('div',{className:'card'},top,acts);
 };
 hari=function(a){
  if(hol(sel))a.append($('p',{className:'red',textContent:'Libur: '+hol(sel)}));
@@ -340,12 +346,12 @@ addSheet=function(){if(tab==='Tugas'&&CATS[sub])return itemSheet(sub);taskSheet(
 remind=async function(test){
  const n=LN();if(!n)return test&&alert('Notifikasi hanya jalan di APK.');
  if((await n.requestPermissions()).display!=='granted')return test&&alert('Izinkan notifikasi di Setelan HP.');
- const first=D.name.split(' ')[0],mk=(id,at,body)=>({id,title:'Agenda '+first,body,schedule:{at,allowWhileIdle:true}});
- if(test)return n.schedule({notifications:[mk(9999,new Date(Date.now()+1000),first+', jangan lupa tugas kamu hari ini!')]});
+ const first=D.name.split(' ')[0],mk=(id,at,body)=>({id,title:'Agendaku '+first,body,schedule:{at,allowWhileIdle:true}});
+ if(test){try{await n.schedule({notifications:[{id:Date.now()%100000+1000,title:'Agendaku '+first,body:first+', jangan lupa tugas kamu hari ini!'}]})}catch(e){alert('Notifikasi gagal: '+(e.message||e))}return}
  const old=await n.getPending();if(old.notifications.length)await n.cancel(old);
  const list=[];let id=1;const add=(at,body)=>{if(at>new Date())list.push(mk(id++,at,body))};
  for(let i=0;i<15;i++){const a=new Date();a.setDate(a.getDate()+i);const d=iso(a),[h,m]=D.time.split(':');a.setHours(h,m,0,0);
-  add(a,first+', jangan lupa tugas kamu hari ini!');
+  add(a,first+(i%2?', cek Agendaku hari ini!':', jangan lupa tugas kamu hari ini!'));
   D.tasks.filter(x=>x.time&&shows(x,d)&&!isDone(x,d)).forEach(x=>add(new Date(d+'T'+x.time),first+', jangan lupa: '+x.t))}
  D.items.filter(x=>x.m!=='Wishlist'&&x.date&&!x.done).forEach(x=>{const b=day(x.date),[h,m]=D.time.split(':');b.setDate(b.getDate()-1);b.setHours(h,m,0,0);add(b,'Besok: '+x.t);if(x.time)add(new Date(new Date(x.date+'T'+x.time)-36e5),'1 jam lagi: '+x.t)});
  list.sort((p,q)=>p.schedule.at-q.schedule.at);
@@ -356,19 +362,23 @@ profil=function(a){
  prevProfil(a);if(edit)return;
  const done=D.log.length,aktif=D.tasks.filter(x=>x.g==='t'&&shows(x,today())&&!isDone(x,today())).length;
  const go=(label,k,s)=>btn(label,()=>{tab=k;if(s)sub=s;draw();scrollTo(0,0)});
- const guide=$('details',{className:'card'},$('summary',{textContent:'📖 Panduan fitur'}),...[
-  'Beranda: jadwal, konten, kebutuhan, dan tugas hari ini.',
-  'Tugas baru: tombol + Tugas. Edit: ketuk tulisannya. Sisipkan di bawahnya: tombol ＋.',
-  'Selesai: centang kotaknya.',
-  'Tugas → Mingguan, Bulanan, Target (proyek bertahap), Rencana, Wishlist, Konten.',
-  'Evaluasi: persentase selesai dan riwayat.',
-  'Pengaturan: warna, tema gelap, jam pengingat, cadangan data.'].map(s=>$('p',{textContent:s})));
+ const guide=$('details',{className:'card'},$('summary',{textContent:'📖 Panduan fitur'}));
+ for(const[h,list]of[
+ ['🏠 Beranda',['Lihat jam, jadwal, konten, kebutuhan, tugas hari ini, dan progres target.','“Tugas” = hal yang harus dikerjakan. “Kebutuhan” = rutinitas yang cukup dicentang.']],
+ ['➕ Menambah',['Ketuk + Tugas. Satu baris = satu tugas, jadi daftar dari Note bisa ditempel.','Isi 30 di “Buat berapa kali” untuk membuat #1 sampai #30.','Pengulangan: sekali (lanjut besok kalau belum), tiap hari, atau hari yang dipilih.']],
+ ['✏️ Mengatur',['Ketuk tulisan tugas untuk mengedit semuanya.','▲ ▼ atau ⤒ Nomor 1 untuk mengubah urutan. Nomor menyesuaikan sendiri.','＋ Sisipkan menaruh tugas baru tepat di bawahnya. ✕ menghapus.','Centang kotak untuk selesai. Ada tombol Batal selama 10 detik, setelah itu terkunci.']],
+ ['📋 Menu Tugas',['Mingguan: isi tiap hari. Ketuk hari untuk membukanya.','Bulanan: kalender dan tanggal merah 2027.','Target: proyek bertahap, tahap berikutnya terbuka setelah yang sebelumnya selesai.','Rencana, Wishlist, Konten: daftar khusus dengan kategori dan prioritas.']],
+ ['📊 Evaluasi',['Persentase selesai bulanan dan tahunan, yang belum selesai, dan riwayat.']],
+ ['⏰ Pengingat',['Atur jam pengingat harian di Pengaturan.','Tugas yang diberi jam diingatkan pada jam itu.','Rencana dan konten diingatkan sehari sebelumnya, dan 1 jam sebelum jamnya.','Buka aplikasi sesekali supaya jadwal pengingat diperbarui.']],
+ ['💾 Data',['Data hanya tersimpan di HP ini.','Pengaturan → Salin cadangan, simpan teksnya di Note.','Untuk memulihkan, tempel teks itu lalu ketuk Pulihkan.']],
+ ['👤 Profil & tampilan',['Edit profil: nama, email, karakter atau foto.','Pengaturan: 12 warna dan tema gelap.']]])
+  guide.append($('h2',{textContent:h}),$('ul',{},...list.map(t=>$('li',{textContent:t}))));
  a.append($('div',{className:'card'},$('b',{textContent:`✅ ${done} selesai · ⏳ ${aktif} tugas hari ini belum`})),
   $('div',{style:'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px'},go('📊 Evaluasi','Evaluasi'),go('🎯 Target','Tugas','Target'),go('🌟 Wishlist','Tugas','Wishlist'),go('⚙️ Pengaturan','Pengaturan')),guide);
 };
 PAGE.Profil[1]=profil;
 const prevDraw=draw;let later;
-draw=function(){prevDraw();document.querySelectorAll('#app p').forEach(p=>{if(p.textContent.startsWith('Versi 2.0'))p.textContent=p.textContent.replace('2.0','2.1')});clearTimeout(later);if(D.name)later=setTimeout(()=>remind().catch(console.error),800)};
+draw=function(){prevDraw();document.querySelectorAll('#app p').forEach(p=>{if(p.textContent.startsWith('Versi 2.0'))p.textContent=p.textContent.replace('2.0','2.2')});clearTimeout(later);if(D.name)later=setTimeout(()=>remind().catch(console.error),800)};
 fetch('pengaturan.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{CFG=j;draw()}).catch(()=>{});
 draw();if(D.name)remind().catch(console.error);
 </script>
