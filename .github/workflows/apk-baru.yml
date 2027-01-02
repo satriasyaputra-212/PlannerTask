@@ -1,0 +1,28 @@
+name: APK
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: |
+          npm init -y
+          npm install @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7 @capacitor/local-notifications@^7 @capacitor/status-bar@^7
+          mkdir www
+          echo "Butuh internet" > www/index.html
+          URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+          echo "{\"appId\":\"id.satria.agenda\",\"appName\":\"Agenda\",\"webDir\":\"www\",\"server\":{\"url\":\"$URL\"}}" > capacitor.config.json
+          npx cap add android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agenda-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
